@@ -211,4 +211,3 @@ jobs:
           name: HisabFlow ${{ env.VERSION }} (build ${{ github.run_number }})
           body_path: release-notes.md
           files: ${{ steps.sign.outputs.apk }}
-          
