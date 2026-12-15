@@ -99,6 +99,23 @@ jobs:
             rm -f android/app/src/main/res/mipmap-*/ic_launcher*.png
             cp -r android-res/. android/app/src/main/res/
           fi
+          # নিজস্ব নেটিভ প্লাগইন (ফিঙ্গারপ্রিন্ট): জাভা ফাইল কপি, androidx.biometric ও অনুমতি যোগ
+          if [ -d android-native ]; then
+            APP_ID=$(node -p "require('./capacitor.config.json').appId")
+            JAVA_DIR="android/app/src/main/java/$(echo "$APP_ID" | tr . /)"
+            mkdir -p "$JAVA_DIR"
+            cp android-native/*.java "$JAVA_DIR/"
+            if ! grep -q "androidx.biometric" android/app/build.gradle; then
+              sed -i '0,/^dependencies {/s//dependencies {\n    implementation "androidx.biometric:biometric:1.1.0"/' android/app/build.gradle
+            fi
+            if ! grep -q "androidx.biometric" android/app/build.gradle; then
+              echo "::error::build.gradle-এ androidx.biometric যোগ করা যায়নি (dependencies ব্লক পাওয়া যায়নি)"
+              exit 1
+            fi
+            MANIFEST=android/app/src/main/AndroidManifest.xml
+            grep -q "USE_BIOMETRIC" "$MANIFEST" || sed -i 's#</manifest>#    <uses-permission android:name="android.permission.USE_BIOMETRIC" />\n</manifest>#' "$MANIFEST"
+            echo "নেটিভ ফাইল: $(ls "$JAVA_DIR" | tr '\n' ' ')"
+          fi
           VERSION=$(node -p "require('./package.json').version")
           VERSION_CODE=$(date -u +%y%j%H%M)
           GRADLE=android/app/build.gradle
